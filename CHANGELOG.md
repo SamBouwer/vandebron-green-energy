@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+
+- Sensors subscribed to coordinator updates as soon as they were created, before Home Assistant added them, and never unsubscribed. A sensor that failed to be added then logged `RuntimeError: Attribute hass is None` on every update, and after reloading the integration the old coordinator kept polling the Vandebron API every 15 minutes. The sensors now use Home Assistant's `CoordinatorEntity`, which subscribes when the sensor is added and unsubscribes when it is removed.
+
 ## 0.2.1 - 2026-11-15
 
 ### Fixed
