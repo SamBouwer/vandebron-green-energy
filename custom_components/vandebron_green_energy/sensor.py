@@ -1,4 +1,5 @@
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .coordinator import VandebronDataUpdateCoordinator, AMSTERDAM_TZ
 from datetime import datetime, timezone
 import logging
@@ -46,16 +47,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     async_add_entities(entities)
 
-class VandebronGreenestWindowSensor(SensorEntity):
+class VandebronGreenestWindowSensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator, sensor_type, day):
         """Initialize individual sensor per datapoint and day."""
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self.sensor_type = sensor_type
         self.day = day  # ✅ Store the day we are retrieving
         self._attr_name = f"Vandebron {sensor_type} Day {day}"
-        self._attr_should_poll = False
         self._attr_unique_id = f"vandebron_{sensor_type}_{day}"
-        self.coordinator.async_add_listener(self.async_write_ha_state)
 
     @property
     def state(self):
@@ -75,14 +74,12 @@ class VandebronGreenestWindowSensor(SensorEntity):
 
         return parse_utc(value).isoformat(timespec="minutes")  # ✅ Same Amsterdam-local format as the old API
 
-class VandebronForecastSensor(SensorEntity):
+class VandebronForecastSensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator):
         """Initialize the sensor with coordinator updates."""
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self._attr_name = "Vandebron Forecast"
-        self._attr_should_poll = False  # ✅ Disable polling; rely on coordinator
         self._attr_unique_id = f"vandebron_forecast"  # ✅ Add unique ID
-        self.coordinator.async_add_listener(self.async_write_ha_state)  # ✅ Ensure entity updates when data refreshes
 
     @property
     def state(self):
@@ -121,20 +118,14 @@ class VandebronForecastSensor(SensorEntity):
             "green_percentages": green_percentages
         }
 
-    async def async_update(self):
-        """Manually trigger a data refresh if needed."""
-        await self.coordinator.async_request_refresh()
-
-class VandebronTimeUntilNextWindowSensor(SensorEntity):
+class VandebronTimeUntilNextWindowSensor(CoordinatorEntity, SensorEntity):
     """Sensor that returns minutes left until the start of the next greenest window."""
 
     def __init__(self, coordinator):
         """Initialize the sensor with coordinator updates."""
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self._attr_name = "Minutes Until Next Green Window"
-        self._attr_should_poll = False  # ✅ Coordinator-driven updates
         self._attr_unique_id = "vandebron_minutesuntilnextwindow"  # ✅ Add unique ID
-        self.coordinator.async_add_listener(self.async_write_ha_state)  # ✅ Update when data refreshes
 
     @property
     def state(self):
@@ -154,19 +145,13 @@ class VandebronTimeUntilNextWindowSensor(SensorEntity):
 
         return max(0, int(delta.total_seconds() // 60))  # ✅ Return minutes left (non-negative)
 
-    async def async_update(self):
-        """Manually trigger a data refresh if needed."""
-        await self.coordinator.async_request_refresh()
-
-class VandebronWindowStartTimeSensor(SensorEntity):
+class VandebronWindowStartTimeSensor(CoordinatorEntity, SensorEntity):
     """Sensor that returns the start time of the next green window in HH:MM format."""
 
     def __init__(self, coordinator):
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self._attr_name = "Vandebron Green Window Start Time"
-        self._attr_should_poll = False
         self._attr_unique_id = "vandebron_green_window_start_time"
-        self.coordinator.async_add_listener(self.async_write_ha_state)
 
     @property
     def state(self):
@@ -180,15 +165,13 @@ class VandebronWindowStartTimeSensor(SensorEntity):
 
         return window_start.strftime("%H:%M")  # ✅ Format as HH:MM (Amsterdam time)
 
-class VandebronWindowEndTimeSensor(SensorEntity):
+class VandebronWindowEndTimeSensor(CoordinatorEntity, SensorEntity):
     """Sensor that returns the end time of the next green window in HH:MM format."""
 
     def __init__(self, coordinator):
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self._attr_name = "Vandebron Green Window End Time"
-        self._attr_should_poll = False
         self._attr_unique_id = "vandebron_green_window_end_time"
-        self.coordinator.async_add_listener(self.async_write_ha_state)
 
     @property
     def state(self):
